@@ -11,6 +11,7 @@
 import json
 import logging
 from datetime import datetime, timezone
+from urllib.parse import urlparse
 
 from aiogram.utils.web_app import safe_parse_webapp_init_data
 from aiohttp import web
@@ -24,10 +25,21 @@ logger = logging.getLogger("server")
 
 
 # ----------------------------------------------------------------- CORS
+def _webapp_origin() -> str:
+    """
+    Origin браузера — это только scheme://host (без пути).
+    Напр. WEBAPP_URL = https://papakult.github.io/magic-shelest-miniapp/
+    -> origin = https://papakult.github.io
+    """
+    p = urlparse(config.WEBAPP_URL or "")
+    if p.scheme and p.netloc:
+        return f"{p.scheme}://{p.netloc}"
+    return "*"
+
+
 def _cors_headers() -> dict:
-    origin = config.WEBAPP_URL.rstrip("/") if config.WEBAPP_URL else "*"
     return {
-        "Access-Control-Allow-Origin": origin or "*",
+        "Access-Control-Allow-Origin": _webapp_origin(),
         "Access-Control-Allow-Methods": "POST, OPTIONS",
         "Access-Control-Allow-Headers": "Content-Type",
         "Access-Control-Max-Age": "86400",
